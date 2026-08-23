@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Earth Layer Sorting Challenge</title>
+<style>
+  :root{--ink:#16324f;--bg:#eef6fb;--card:#fff;--accent:#177e89;--gold:#f4b942;--good:#2e9d62;--bad:#d9534f}
+  *{box-sizing:border-box} body{margin:0;font-family:Arial,sans-serif;background:linear-gradient(135deg,#eaf7ff,#f7fbef);color:var(--ink)}
+  .wrap{max-width:1100px;margin:auto;padding:22px}.hero{background:#16324f;color:white;border-radius:22px;padding:24px 28px;box-shadow:0 10px 30px #16324f22}
+  h1{margin:0 0 8px;font-size:clamp(28px,5vw,48px)} .hero p{margin:5px 0;opacity:.9}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:700;cursor:pointer;background:var(--accent);color:white}.btn.secondary{background:#fff;color:var(--ink);border:2px solid #cfe0ea}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:16px 0}.stat{background:white;border-radius:16px;padding:15px;text-align:center;box-shadow:0 5px 18px #16324f12}.stat b{display:block;font-size:25px}
+  .game{display:grid;grid-template-columns:1fr 1.3fr;gap:16px}.panel{background:var(--card);border-radius:18px;padding:18px;box-shadow:0 5px 20px #16324f14}.panel h2{margin-top:0}
+  .egg{display:flex;gap:8px;justify-content:center;align-items:center;margin:15px 0}.egg div{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:white}
+  .shell{width:140px;height:140px;background:#d9b88c}.white{width:105px;height:105px;background:#c9a56a}.yolk{width:68px;height:68px;background:#f4b942;color:#573d00!important}
+  .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.card{padding:13px;border:2px solid #d8e7ef;border-radius:14px;background:#fbfdff;cursor:grab;user-select:none}.card.selected{border-color:var(--accent);background:#e9fbfc}.card small{display:block;margin-top:5px;color:#557080;line-height:1.35}
+  .slots{display:grid;gap:10px}.slot{min-height:90px;border:2px dashed #aac5d4;border-radius:14px;padding:12px;background:#f8fcfe}.slot.over{background:#e8f7f1;border-color:var(--good)}.slot .label{font-weight:800}.placed{margin-top:8px}
+  .feedback{margin-top:14px;padding:13px;border-radius:12px;display:none;font-weight:700}.feedback.good{display:block;background:#e9f8ef;color:#17683f}.feedback.bad{display:block;background:#fff0ef;color:#9e302b}
+  .matrix{overflow:auto}.matrix table{width:100%;border-collapse:collapse;min-width:650px}.matrix th,.matrix td{border:1px solid #c8dce7;padding:10px;text-align:left}.matrix th{background:#e7f2f8}
+  select,input{width:100%;padding:8px;border:1px solid #b9cfdb;border-radius:8px}
+  .footer{text-align:center;margin:18px;color:#607987;font-size:13px}
+  @media(max-width:780px){.game{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <h1>🌍 Earth Layer Sorting Challenge</h1>
+    <p>Sort each specification card into the correct Earth layer.</p>
+    <p><b>Mission:</b> Use chemistry, physical state, and thickness clues—not just memorization!</p>
+  </section>
+
+  <div class="toolbar">
+    <button class="btn" onclick="newRound()">New Round</button>
+    <button class="btn secondary" onclick="checkAnswers()">Check Answers</button>
+    <button class="btn secondary" onclick="resetGame()">Reset</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat">Score<b id="score">0</b></div>
+    <div class="stat">Correct<b id="correct">0/8</b></div>
+    <div class="stat">Attempts<b id="attempts">0</b></div>
+    <div class="stat">Time<b id="timer">00:00</b></div>
+  </div>
+
+  <div class="game">
+    <section class="panel">
+      <h2>🃏 Layer Specification Cards</h2>
+      <p>Drag each card to the best layer slot.</p>
+      <div class="cards" id="cards"></div>
+    </section>
+
+    <section class="panel">
+      <h2>🧩 Earth Layer Sorting Matrix</h2>
+      <div class="slots" id="slots"></div>
+      <div id="feedback" class="feedback"></div>
+    </section>
+  </div>
+
+  <section class="panel matrix" style="margin-top:16px">
+    <h2>✍️ Formative Check</h2>
+    <p>Complete the matrix after sorting. These prompts mirror the worksheet students can use in class.</p>
+    <table>
+      <thead><tr><th>Layer</th><th>Chemical clue</th><th>Physical state</th><th>Thickness / key clue</th></tr></thead>
+      <tbody id="worksheet"></tbody>
+    </table>
+  </section>
+
+  <div class="footer">Teacher mode: Use the egg review first, then launch the sorting challenge.</div>
+</div>
+
+<script>
+const layers = [
+ {id:"crust",name:"Crust",color:"#7a5c3a",key:"silicon & aluminum; brittle solid; ~5–70 km",chem:"rich in silicon and aluminum",state:"brittle solid",thick:"~5–70 km"},
+ {id:"lithosphere",name:"Lithosphere",color:"#495057",key:"crust + uppermost mantle; rigid",chem:"crust plus rigid uppermost mantle",state:"rigid solid",thick:"~50–200+ km"},
+ {id:"asthenosphere",name:"Asthenosphere",color:"#9a6700",key:"soft plastic-like; weak zone",chem:"silicate rock under high heat",state:"soft/plastic-like solid",thick:"~100–250 km zone"},
+ {id:"mesosphere",name:"Mesosphere",color:"#7b3f00",key:"lower mantle; strong solid",chem:"magnesium- and iron-rich silicate",state:"solid but slowly flowing",thick:"to ~2,900 km depth"},
+ {id:"outercore",name:"Outer Core",color:"#b23a48",key:"iron & nickel; liquid",chem:"mostly iron and nickel",state:"liquid",thick:"~2,200 km"},
+ {id:"innercore",name:"Inner Core",color:"#d17b00",key:"iron & nickel; solid",chem:"mostly iron and nickel",state:"solid",thick:"~1,220 km radius"}
+];
+
+const cards = [
+ {id:"c1",layer:"crust",title:"Card A",text:"Rich in silicon and aluminum. Thin, brittle solid at Earth's surface."},
+ {id:"c2",layer:"lithosphere",title:"Card B",text:"Rigid outer shell made of the crust and uppermost mantle; broken into tectonic plates."},
+ {id:"c3",layer:"asthenosphere",title:"Card C",text:"Hot, weak layer beneath the lithosphere; soft and plastic-like, allowing plates to move."},
+ {id:"c4",layer:"mesosphere",title:"Card D",text:"Lower mantle region. It remains solid but can flow very slowly under great pressure."},
+ {id:"c5",layer:"outercore",title:"Card E",text:"Mostly iron and nickel. Its physical state is liquid."},
+ {id:"c6",layer:"innercore",title:"Card F",text:"Mostly iron and nickel. Extreme pressure keeps this innermost layer solid."},
+ {id:"c7",layer:"crust",title:"Card G",text:"Oceanic or continental surface rock; approximately 5–70 km thick overall."},
+ {id:"c8",layer:"outercore",title:"Card H",text:"A metallic liquid layer surrounding the inner core and helping generate Earth's magnetic field."}
+];
+
+let placements={}, score=0, attempts=0, start=Date.now(), timerInt;
+
+function shuffle(a){return [...a].sort(()=>Math.random()-0.5)}
+function renderCards(){
+ const el=document.getElementById("cards"); el.innerHTML="";
+ shuffle(cards).forEach(c=>{
+  const d=document.createElement("div"); d.className="card"; d.draggable=true; d.id=c.id;
+  d.innerHTML=`<b>${c.title}</b><small>${c.text}</small>`;
+  d.ondragstart=e=>e.dataTransfer.setData("text/plain",c.id);
+  d.onclick=()=>{document.querySelectorAll(".card").forEach(x=>x.classList.remove("selected"));d.classList.add("selected");};
+  el.appendChild(d);
+ });
+}
+function renderSlots(){
+ const el=document.getElementById("slots"); el.innerHTML="";
+ layers.forEach(l=>{
+  const s=document.createElement("div"); s.className="slot"; s.dataset.layer=l.id;
+  s.innerHTML=`<div class="label">${l.name}</div><small>${l.chem} • ${l.state} • ${l.thick}</small><div class="placed"></div>`;
+  s.ondragover=e=>{e.preventDefault();s.classList.add("over")};
+  s.ondragleave=()=>s.classList.remove("over");
+  s.ondrop=e=>{e.preventDefault();s.classList.remove("over");place(e.dataTransfer.getData("text/plain"),l.id)};
+  s.onclick=()=>{const sel=document.querySelector(".card.selected");if(sel)place(sel.id,l.id)};
+  el.appendChild(s);
+ });
+}
+function place(cid,lid){
+ placements[cid]=lid;
+ const card=document.getElementById(cid); const target=document.querySelector(`.slot[data-layer="${lid}"] .placed`);
+ target.appendChild(card); card.classList.remove("selected");
+}
+function checkAnswers(){
+ attempts++; document.getElementById("attempts").textContent=attempts;
+ let good=0;
+ cards.forEach(c=>{if(placements[c.id]===c.layer)good++});
+ score=good*10; document.getElementById("score").textContent=score; document.getElementById("correct").textContent=`${good}/${cards.length}`;
+ const f=document.getElementById("feedback"); f.className="feedback "+(good===cards.length?"good":"bad");
+ f.style.display="block"; f.textContent=good===cards.length?"🎉 Excellent! All cards are correctly sorted.":`You have ${good} of ${cards.length} correct. Review the clues and try again!`;
+}
+function renderWorksheet(){
+ const t=document.getElementById("worksheet"); t.innerHTML="";
+ layers.forEach(l=>t.innerHTML+=`<tr><td><b>${l.name}</b></td><td><select><option>Select clue...</option><option>${l.chem}</option><option>mostly iron and nickel</option><option>silicate rock</option></select></td><td><select><option>Select state...</option><option>${l.state}</option><option>liquid</option><option>solid</option></select></td><td><input placeholder="Write thickness/key clue"></td></tr>`);
+}
+function resetGame(){placements={};score=0;attempts=0;document.getElementById("score").textContent=0;document.getElementById("attempts").textContent=0;document.getElementById("correct").textContent=`0/${cards.length}`;document.getElementById("feedback").style.display="none";renderCards();renderSlots();}
+function newRound(){resetGame();start=Date.now();}
+function tick(){let s=Math.floor((Date.now()-start)/1000),m=Math.floor(s/60),r=s%60;document.getElementById("timer").textContent=String(m).padStart(2,"0")+":"+String(r).padStart(2,"0")}
+renderCards();renderSlots();renderWorksheet();timerInt=setInterval(tick,1000);
+</script>
+</body>
+</html>
